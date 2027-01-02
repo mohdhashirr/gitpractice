@@ -1,0 +1,554 @@
+EMPLOYEEMANAGEMENT
+Spring Boot 4.2.1 + Spring Data JPA + Thymeleaf + MySQL, Java 17+
+
+PRACTICE QUESTION
+A software company wants to develop an Employee Management System to manage the details of its employees.
+Develop a web application using Spring Boot MVC and Spring Data JPA.
+1. Login Module: accept username and password (admin / admin123). If valid, open the
+   Employee Management Home Page, otherwise show an error message.
+2. Add Employee with these fields (Employee ID is an auto-generated primary key):
+   - Name
+   - Email
+   - Mobile Number
+   - Department (HR / IT / Finance / Sales)
+   - Salary
+   - Joining Date
+   Show a success message after saving.
+3. View all Employees in an HTML table.
+4. Update a record from the listing page.
+5. Delete a record by Employee ID, return to the listing and show a confirmation.
+6. Follow MVC architecture. Database: employeedb, table: employee.
+
+======================================================================
+PROJECT FILES
+======================================================================
+  pom.xml
+  src/main/resources/application.properties
+  src/main/java/com/example/employee/EmployeeApplication.java
+  src/main/java/com/example/employee/model/Employee.java
+  src/main/java/com/example/employee/repository/EmployeeRepository.java
+  src/main/java/com/example/employee/controller/LoginController.java
+  src/main/java/com/example/employee/controller/EmployeeController.java
+  src/main/resources/templates/login.html
+  src/main/resources/templates/home.html
+  src/main/resources/templates/addEmployee.html
+  src/main/resources/templates/viewEmployees.html
+
+======================================================================
+STEP 1: DATABASE (MySQL)
+======================================================================
+CREATE DATABASE employeedb;
+-- Table employee is created automatically by Hibernate.
+
+======================================================================
+FILE: pom.xml
+======================================================================
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.2.1</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.example</groupId>
+    <artifactId>EmployeeManagement</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+
+    <properties>
+        <java.version>17</java.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>
+
+======================================================================
+FILE: src/main/resources/application.properties
+======================================================================
+server.port=8080
+
+spring.datasource.url=jdbc:mysql://localhost:3306/employeedb
+spring.datasource.username=root
+spring.datasource.password=root
+
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+
+======================================================================
+FILE: src/main/java/com/example/employee/EmployeeApplication.java
+======================================================================
+package com.example.employee;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class EmployeeApplication {
+
+    public static void main(String[] args) {
+        SpringApplication.run(EmployeeApplication.class, args);
+    }
+}
+
+======================================================================
+FILE: src/main/java/com/example/employee/model/Employee.java
+======================================================================
+package com.example.employee.model;
+
+import java.time.LocalDate;
+
+import org.springframework.format.annotation.DateTimeFormat;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "employee")
+public class Employee {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "employee_id")
+    private Long employeeId;
+
+    @Column(name = "name")
+    private String name;
+
+    @Column(name = "email")
+    private String email;
+
+    @Column(name = "mobile_number")
+    private String mobileNumber;
+
+    @Column(name = "department")
+    private String department;
+
+    @Column(name = "salary")
+    private Double salary;
+
+    @Column(name = "joining_date")
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    private LocalDate joiningDate;
+
+    public Employee() {
+    }
+
+    public Long getEmployeeId() {
+        return employeeId;
+    }
+
+    public void setEmployeeId(Long employeeId) {
+        this.employeeId = employeeId;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public String getMobileNumber() {
+        return mobileNumber;
+    }
+
+    public void setMobileNumber(String mobileNumber) {
+        this.mobileNumber = mobileNumber;
+    }
+
+    public String getDepartment() {
+        return department;
+    }
+
+    public void setDepartment(String department) {
+        this.department = department;
+    }
+
+    public Double getSalary() {
+        return salary;
+    }
+
+    public void setSalary(Double salary) {
+        this.salary = salary;
+    }
+
+    public LocalDate getJoiningDate() {
+        return joiningDate;
+    }
+
+    public void setJoiningDate(LocalDate joiningDate) {
+        this.joiningDate = joiningDate;
+    }
+}
+
+======================================================================
+FILE: src/main/java/com/example/employee/repository/EmployeeRepository.java
+======================================================================
+package com.example.employee.repository;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.example.employee.model.Employee;
+
+public interface EmployeeRepository extends JpaRepository<Employee, Long> {
+}
+
+======================================================================
+FILE: src/main/java/com/example/employee/controller/LoginController.java
+======================================================================
+package com.example.employee.controller;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import jakarta.servlet.http.HttpSession;
+
+@Controller
+public class LoginController {
+
+    @GetMapping("/")
+    public String showLogin() {
+        return "login";
+    }
+
+    @PostMapping("/login")
+    public String login(@RequestParam("username") String username,
+                        @RequestParam("password") String password,
+                        HttpSession session,
+                        Model model) {
+
+        if ("admin".equals(username) && "admin123".equals(password)) {
+            session.setAttribute("user", username);
+            return "redirect:/home";
+        }
+
+        model.addAttribute("error", "Invalid username or password");
+        return "login";
+    }
+
+    @GetMapping("/home")
+    public String home(HttpSession session) {
+        if (session.getAttribute("user") == null) {
+            return "redirect:/";
+        }
+        return "home";
+    }
+
+    @GetMapping("/logout")
+    public String logout(HttpSession session) {
+        session.invalidate();
+        return "redirect:/";
+    }
+}
+
+======================================================================
+FILE: src/main/java/com/example/employee/controller/EmployeeController.java
+======================================================================
+package com.example.employee.controller;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import com.example.employee.model.Employee;
+import com.example.employee.repository.EmployeeRepository;
+
+import jakarta.servlet.http.HttpSession;
+
+@Controller
+public class EmployeeController {
+
+    private final EmployeeRepository repository;
+
+    public EmployeeController(EmployeeRepository repository) {
+        this.repository = repository;
+    }
+
+    // CREATE - show empty form
+    @GetMapping("/add")
+    public String showForm(HttpSession session, Model model) {
+        if (session.getAttribute("user") == null) {
+            return "redirect:/";
+        }
+        model.addAttribute("employee", new Employee());
+        return "addEmployee";
+    }
+
+    // CREATE - save new record
+    @PostMapping("/save")
+    public String save(@ModelAttribute("employee") Employee employee,
+                       HttpSession session,
+                       RedirectAttributes redirectAttributes) {
+        if (session.getAttribute("user") == null) {
+            return "redirect:/";
+        }
+        employee.setEmployeeId(null);
+        Employee saved = repository.save(employee);
+        redirectAttributes.addFlashAttribute("message",
+                "Employee added successfully. Employee ID: " + saved.getEmployeeId());
+        return "redirect:/add";
+    }
+
+    // READ - view all records
+    @GetMapping("/view")
+    public String view(HttpSession session, Model model) {
+        if (session.getAttribute("user") == null) {
+            return "redirect:/";
+        }
+        model.addAttribute("records", repository.findAll());
+        return "viewEmployees";
+    }
+
+    // UPDATE - show form filled with old values
+    @GetMapping("/edit/{id}")
+    public String edit(@PathVariable("id") Long id,
+                       HttpSession session,
+                       Model model,
+                       RedirectAttributes redirectAttributes) {
+        if (session.getAttribute("user") == null) {
+            return "redirect:/";
+        }
+        Employee existing = repository.findById(id).orElse(null);
+        if (existing == null) {
+            redirectAttributes.addFlashAttribute("message", "Employee " + id + " not found");
+            return "redirect:/view";
+        }
+        model.addAttribute("employee", existing);
+        return "addEmployee";
+    }
+
+    // UPDATE - save changes
+    @PostMapping("/update/{id}")
+    public String update(@PathVariable("id") Long id,
+                         @ModelAttribute("employee") Employee employee,
+                         HttpSession session,
+                         RedirectAttributes redirectAttributes) {
+        if (session.getAttribute("user") == null) {
+            return "redirect:/";
+        }
+        if (repository.existsById(id)) {
+            employee.setEmployeeId(id);
+            repository.save(employee);
+            redirectAttributes.addFlashAttribute("message", "Employee " + id + " updated successfully");
+        } else {
+            redirectAttributes.addFlashAttribute("message", "Employee " + id + " not found");
+        }
+        return "redirect:/view";
+    }
+
+    // DELETE
+    @PostMapping("/delete/{id}")
+    public String delete(@PathVariable("id") Long id,
+                         HttpSession session,
+                         RedirectAttributes redirectAttributes) {
+        if (session.getAttribute("user") == null) {
+            return "redirect:/";
+        }
+        if (repository.existsById(id)) {
+            repository.deleteById(id);
+            redirectAttributes.addFlashAttribute("message", "Employee " + id + " deleted successfully");
+        } else {
+            redirectAttributes.addFlashAttribute("message", "Employee " + id + " not found");
+        }
+        return "redirect:/view";
+    }
+}
+
+======================================================================
+FILE: src/main/resources/templates/login.html
+======================================================================
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Login</title>
+</head>
+<body>
+    <h2>Admin Login</h2>
+
+    <p style="color:red" th:if="${error}" th:text="${error}"></p>
+
+    <form th:action="@{/login}" method="post">
+        <p>Username: <input type="text" name="username" required></p>
+        <p>Password: <input type="password" name="password" required></p>
+        <button type="submit">Login</button>
+    </form>
+</body>
+</html>
+
+======================================================================
+FILE: src/main/resources/templates/home.html
+======================================================================
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Home</title>
+</head>
+<body>
+    <h2>Employee Management Home Page</h2>
+
+    <p><a th:href="@{/add}">Add Employee</a></p>
+    <p><a th:href="@{/view}">View Employees</a></p>
+    <p><a th:href="@{/logout}">Logout</a></p>
+</body>
+</html>
+
+======================================================================
+FILE: src/main/resources/templates/addEmployee.html
+======================================================================
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Employee Form</title>
+</head>
+<body>
+    <h2 th:text="${employee.employeeId == null} ? 'Add Employee' : 'Update Employee'"></h2>
+
+    <p style="color:green" th:if="${message}" th:text="${message}"></p>
+
+    <form th:action="${employee.employeeId == null} ? @{/save} : @{/update/{id}(id=${employee.employeeId})}"
+          th:object="${employee}" method="post">
+
+        <p>Name:
+        <input type="text" maxlength="255" th:field="*{name}" required></p>
+
+        <p>Email:
+        <input type="email" th:field="*{email}" required></p>
+
+        <p>Mobile Number:
+        <input type="text" pattern="[0-9]{10}" title="Enter a 10 digit number" th:field="*{mobileNumber}" required></p>
+
+        <p>Department:
+        <select th:field="*{department}" required>
+            <option value="">-- Select --</option>
+            <option value="HR">HR</option>
+            <option value="IT">IT</option>
+            <option value="Finance">Finance</option>
+            <option value="Sales">Sales</option>
+        </select></p>
+
+        <p>Salary:
+        <input type="number" min="0" step="0.01" th:field="*{salary}" required></p>
+
+        <p>Joining Date:
+        <input type="date" th:field="*{joiningDate}" required></p>
+
+        <button type="submit">Save</button>
+    </form>
+
+    <p><a th:href="@{/home}">Home</a> | <a th:href="@{/view}">View Employees</a></p>
+</body>
+</html>
+
+======================================================================
+FILE: src/main/resources/templates/viewEmployees.html
+======================================================================
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>View Employees</title>
+</head>
+<body>
+    <h2>All Employees</h2>
+
+    <p style="color:green" th:if="${message}" th:text="${message}"></p>
+
+    <table border="1" cellpadding="6">
+        <tr>
+            <th>Employee ID</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Mobile Number</th>
+            <th>Department</th>
+            <th>Salary</th>
+            <th>Joining Date</th>
+            <th>Action</th>
+        </tr>
+        <tr th:each="r : ${records}">
+            <td th:text="${r.employeeId}"></td>
+            <td th:text="${r.name}"></td>
+            <td th:text="${r.email}"></td>
+            <td th:text="${r.mobileNumber}"></td>
+            <td th:text="${r.department}"></td>
+            <td th:text="${r.salary}"></td>
+            <td th:text="${r.joiningDate}"></td>
+            <td>
+                <a th:href="@{/edit/{id}(id=${r.employeeId})}">Edit</a>
+                <form th:action="@{/delete/{id}(id=${r.employeeId})}" method="post"
+                      onsubmit="return confirm('Delete this record?');">
+                    <button type="submit">Delete</button>
+                </form>
+            </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(records)}">
+            <td colspan="8">No records found</td>
+        </tr>
+    </table>
+
+    <p><a th:href="@{/home}">Home</a> | <a th:href="@{/add}">Add Employee</a></p>
+</body>
+</html>
+
+======================================================================
+HOW TO RUN
+======================================================================
+1. Create the database.
+2. Create a Maven project and add each file at the path shown.
+3. Set your MySQL username and password in application.properties.
+4. Run EmployeeApplication.java.
+5. Open http://localhost:8080/ and log in with admin / admin123.

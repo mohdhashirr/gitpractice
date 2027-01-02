@@ -1,0 +1,580 @@
+HOSPITALAPPOINTMENTMANAGEMENT
+Spring Boot 4.2.1 + Spring Data JPA + Thymeleaf + MySQL, Java 17+
+
+PRACTICE QUESTION
+Problem Statement
+A hospital wants to develop an Online Appointment Management System to manage patient appointments.
+Users should be able to log in and add records. The administrator should be able to
+create, update, view all records and delete records that are no longer required.
+Develop a web application using Spring Boot MVC and Spring Data JPA.
+
+1. Login Module (10 Marks)
+   Accept username and password (admin / admin123). If valid, redirect to the
+   Appointment Management Home Page, otherwise display an error message.
+
+2. Add Appointment (15 Marks)
+   Appointment ID is an auto-generated primary key. Other fields:
+   - Patient Name
+   - Mobile Number
+   - Age
+   - Department (General Medicine / Cardiology / Orthopedics / Pediatrics)
+   - Symptoms
+   - Appointment Date
+   Store the details in MySQL and display a success message.
+
+3. View Appointments (10 Marks)
+   Display all records in an HTML table with Edit and Delete options.
+   Edit must update the selected record.
+
+4. Delete Appointment (10 Marks)
+   Delete by Appointment ID, redirect to the listing page and display a confirmation.
+
+5. MVC Architecture (5 Marks)
+   Package com.example.hospital with controller, model and repository packages.
+
+6. Database Details
+   Database: hospitaldb, Table: appointment
+   - appointment_id (Primary Key, Auto Increment)
+   - patient_name
+   - mobile_number
+   - age
+   - department
+   - symptoms
+   - appointment_date
+
+7. Application Navigation
+   Login Page -> Home Page -> Add / View -> Edit or Delete from the View page.
+
+======================================================================
+PROJECT FILES
+======================================================================
+  pom.xml
+  src/main/resources/application.properties
+  src/main/java/com/example/hospital/HospitalApplication.java
+  src/main/java/com/example/hospital/model/Appointment.java
+  src/main/java/com/example/hospital/repository/AppointmentRepository.java
+  src/main/java/com/example/hospital/controller/LoginController.java
+  src/main/java/com/example/hospital/controller/AppointmentController.java
+  src/main/resources/templates/login.html
+  src/main/resources/templates/home.html
+  src/main/resources/templates/addAppointment.html
+  src/main/resources/templates/viewAppointments.html
+
+======================================================================
+STEP 1: DATABASE (MySQL)
+======================================================================
+CREATE DATABASE hospitaldb;
+-- Table appointment is created automatically by Hibernate.
+
+======================================================================
+FILE: pom.xml
+======================================================================
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.2.1</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.example</groupId>
+    <artifactId>HospitalAppointmentManagement</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+
+    <properties>
+        <java.version>17</java.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>
+
+======================================================================
+FILE: src/main/resources/application.properties
+======================================================================
+server.port=8080
+
+spring.datasource.url=jdbc:mysql://localhost:3306/hospitaldb
+spring.datasource.username=root
+spring.datasource.password=root
+
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+
+======================================================================
+FILE: src/main/java/com/example/hospital/HospitalApplication.java
+======================================================================
+package com.example.hospital;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class HospitalApplication {
+
+    public static void main(String[] args) {
+        SpringApplication.run(HospitalApplication.class, args);
+    }
+}
+
+======================================================================
+FILE: src/main/java/com/example/hospital/model/Appointment.java
+======================================================================
+package com.example.hospital.model;
+
+import java.time.LocalDate;
+
+import org.springframework.format.annotation.DateTimeFormat;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "appointment")
+public class Appointment {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "appointment_id")
+    private Long appointmentId;
+
+    @Column(name = "patient_name")
+    private String patientName;
+
+    @Column(name = "mobile_number")
+    private String mobileNumber;
+
+    @Column(name = "age")
+    private Integer age;
+
+    @Column(name = "department")
+    private String department;
+
+    @Column(name = "symptoms", length = 500)
+    private String symptoms;
+
+    @Column(name = "appointment_date")
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    private LocalDate appointmentDate;
+
+    public Appointment() {
+    }
+
+    public Long getAppointmentId() {
+        return appointmentId;
+    }
+
+    public void setAppointmentId(Long appointmentId) {
+        this.appointmentId = appointmentId;
+    }
+
+    public String getPatientName() {
+        return patientName;
+    }
+
+    public void setPatientName(String patientName) {
+        this.patientName = patientName;
+    }
+
+    public String getMobileNumber() {
+        return mobileNumber;
+    }
+
+    public void setMobileNumber(String mobileNumber) {
+        this.mobileNumber = mobileNumber;
+    }
+
+    public Integer getAge() {
+        return age;
+    }
+
+    public void setAge(Integer age) {
+        this.age = age;
+    }
+
+    public String getDepartment() {
+        return department;
+    }
+
+    public void setDepartment(String department) {
+        this.department = department;
+    }
+
+    public String getSymptoms() {
+        return symptoms;
+    }
+
+    public void setSymptoms(String symptoms) {
+        this.symptoms = symptoms;
+    }
+
+    public LocalDate getAppointmentDate() {
+        return appointmentDate;
+    }
+
+    public void setAppointmentDate(LocalDate appointmentDate) {
+        this.appointmentDate = appointmentDate;
+    }
+}
+
+======================================================================
+FILE: src/main/java/com/example/hospital/repository/AppointmentRepository.java
+======================================================================
+package com.example.hospital.repository;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.example.hospital.model.Appointment;
+
+public interface AppointmentRepository extends JpaRepository<Appointment, Long> {
+}
+
+======================================================================
+FILE: src/main/java/com/example/hospital/controller/LoginController.java
+======================================================================
+package com.example.hospital.controller;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import jakarta.servlet.http.HttpSession;
+
+@Controller
+public class LoginController {
+
+    @GetMapping("/")
+    public String showLogin() {
+        return "login";
+    }
+
+    @PostMapping("/login")
+    public String login(@RequestParam("username") String username,
+                        @RequestParam("password") String password,
+                        HttpSession session,
+                        Model model) {
+
+        if ("admin".equals(username) && "admin123".equals(password)) {
+            session.setAttribute("user", username);
+            return "redirect:/home";
+        }
+
+        model.addAttribute("error", "Invalid username or password");
+        return "login";
+    }
+
+    @GetMapping("/home")
+    public String home(HttpSession session) {
+        if (session.getAttribute("user") == null) {
+            return "redirect:/";
+        }
+        return "home";
+    }
+
+    @GetMapping("/logout")
+    public String logout(HttpSession session) {
+        session.invalidate();
+        return "redirect:/";
+    }
+}
+
+======================================================================
+FILE: src/main/java/com/example/hospital/controller/AppointmentController.java
+======================================================================
+package com.example.hospital.controller;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import com.example.hospital.model.Appointment;
+import com.example.hospital.repository.AppointmentRepository;
+
+import jakarta.servlet.http.HttpSession;
+
+@Controller
+public class AppointmentController {
+
+    private final AppointmentRepository repository;
+
+    public AppointmentController(AppointmentRepository repository) {
+        this.repository = repository;
+    }
+
+    // CREATE - show empty form
+    @GetMapping("/add")
+    public String showForm(HttpSession session, Model model) {
+        if (session.getAttribute("user") == null) {
+            return "redirect:/";
+        }
+        model.addAttribute("appointment", new Appointment());
+        return "addAppointment";
+    }
+
+    // CREATE - save new record
+    @PostMapping("/save")
+    public String save(@ModelAttribute("appointment") Appointment appointment,
+                       HttpSession session,
+                       RedirectAttributes redirectAttributes) {
+        if (session.getAttribute("user") == null) {
+            return "redirect:/";
+        }
+        appointment.setAppointmentId(null);
+        Appointment saved = repository.save(appointment);
+        redirectAttributes.addFlashAttribute("message",
+                "Appointment added successfully. Appointment ID: " + saved.getAppointmentId());
+        return "redirect:/add";
+    }
+
+    // READ - view all records
+    @GetMapping("/view")
+    public String view(HttpSession session, Model model) {
+        if (session.getAttribute("user") == null) {
+            return "redirect:/";
+        }
+        model.addAttribute("records", repository.findAll());
+        return "viewAppointments";
+    }
+
+    // UPDATE - show form filled with old values
+    @GetMapping("/edit/{id}")
+    public String edit(@PathVariable("id") Long id,
+                       HttpSession session,
+                       Model model,
+                       RedirectAttributes redirectAttributes) {
+        if (session.getAttribute("user") == null) {
+            return "redirect:/";
+        }
+        Appointment existing = repository.findById(id).orElse(null);
+        if (existing == null) {
+            redirectAttributes.addFlashAttribute("message", "Appointment " + id + " not found");
+            return "redirect:/view";
+        }
+        model.addAttribute("appointment", existing);
+        return "addAppointment";
+    }
+
+    // UPDATE - save changes
+    @PostMapping("/update/{id}")
+    public String update(@PathVariable("id") Long id,
+                         @ModelAttribute("appointment") Appointment appointment,
+                         HttpSession session,
+                         RedirectAttributes redirectAttributes) {
+        if (session.getAttribute("user") == null) {
+            return "redirect:/";
+        }
+        if (repository.existsById(id)) {
+            appointment.setAppointmentId(id);
+            repository.save(appointment);
+            redirectAttributes.addFlashAttribute("message", "Appointment " + id + " updated successfully");
+        } else {
+            redirectAttributes.addFlashAttribute("message", "Appointment " + id + " not found");
+        }
+        return "redirect:/view";
+    }
+
+    // DELETE
+    @PostMapping("/delete/{id}")
+    public String delete(@PathVariable("id") Long id,
+                         HttpSession session,
+                         RedirectAttributes redirectAttributes) {
+        if (session.getAttribute("user") == null) {
+            return "redirect:/";
+        }
+        if (repository.existsById(id)) {
+            repository.deleteById(id);
+            redirectAttributes.addFlashAttribute("message", "Appointment " + id + " deleted successfully");
+        } else {
+            redirectAttributes.addFlashAttribute("message", "Appointment " + id + " not found");
+        }
+        return "redirect:/view";
+    }
+}
+
+======================================================================
+FILE: src/main/resources/templates/login.html
+======================================================================
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Login</title>
+</head>
+<body>
+    <h2>Admin Login</h2>
+
+    <p style="color:red" th:if="${error}" th:text="${error}"></p>
+
+    <form th:action="@{/login}" method="post">
+        <p>Username: <input type="text" name="username" required></p>
+        <p>Password: <input type="password" name="password" required></p>
+        <button type="submit">Login</button>
+    </form>
+</body>
+</html>
+
+======================================================================
+FILE: src/main/resources/templates/home.html
+======================================================================
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Home</title>
+</head>
+<body>
+    <h2>Appointment Management Home Page</h2>
+
+    <p><a th:href="@{/add}">Add Appointment</a></p>
+    <p><a th:href="@{/view}">View Appointments</a></p>
+    <p><a th:href="@{/logout}">Logout</a></p>
+</body>
+</html>
+
+======================================================================
+FILE: src/main/resources/templates/addAppointment.html
+======================================================================
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Appointment Form</title>
+</head>
+<body>
+    <h2 th:text="${appointment.appointmentId == null} ? 'Add Appointment' : 'Update Appointment'"></h2>
+
+    <p style="color:green" th:if="${message}" th:text="${message}"></p>
+
+    <form th:action="${appointment.appointmentId == null} ? @{/save} : @{/update/{id}(id=${appointment.appointmentId})}"
+          th:object="${appointment}" method="post">
+
+        <p>Patient Name:
+        <input type="text" maxlength="255" th:field="*{patientName}" required></p>
+
+        <p>Mobile Number:
+        <input type="text" pattern="[0-9]{10}" title="Enter a 10 digit number" th:field="*{mobileNumber}" required></p>
+
+        <p>Age:
+        <input type="number" min="1" step="1" th:field="*{age}" required></p>
+
+        <p>Department:
+        <select th:field="*{department}" required>
+            <option value="">-- Select --</option>
+            <option value="General Medicine">General Medicine</option>
+            <option value="Cardiology">Cardiology</option>
+            <option value="Orthopedics">Orthopedics</option>
+            <option value="Pediatrics">Pediatrics</option>
+        </select></p>
+
+        <p>Symptoms:
+        <textarea th:field="*{symptoms}" rows="4" cols="40" maxlength="500" required></textarea></p>
+
+        <p>Appointment Date:
+        <input type="date" th:field="*{appointmentDate}" required></p>
+
+        <button type="submit">Save</button>
+    </form>
+
+    <p><a th:href="@{/home}">Home</a> | <a th:href="@{/view}">View Appointments</a></p>
+</body>
+</html>
+
+======================================================================
+FILE: src/main/resources/templates/viewAppointments.html
+======================================================================
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>View Appointments</title>
+</head>
+<body>
+    <h2>All Appointments</h2>
+
+    <p style="color:green" th:if="${message}" th:text="${message}"></p>
+
+    <table border="1" cellpadding="6">
+        <tr>
+            <th>Appointment ID</th>
+            <th>Patient Name</th>
+            <th>Mobile Number</th>
+            <th>Age</th>
+            <th>Department</th>
+            <th>Symptoms</th>
+            <th>Appointment Date</th>
+            <th>Action</th>
+        </tr>
+        <tr th:each="r : ${records}">
+            <td th:text="${r.appointmentId}"></td>
+            <td th:text="${r.patientName}"></td>
+            <td th:text="${r.mobileNumber}"></td>
+            <td th:text="${r.age}"></td>
+            <td th:text="${r.department}"></td>
+            <td th:text="${r.symptoms}"></td>
+            <td th:text="${r.appointmentDate}"></td>
+            <td>
+                <a th:href="@{/edit/{id}(id=${r.appointmentId})}">Edit</a>
+                <form th:action="@{/delete/{id}(id=${r.appointmentId})}" method="post"
+                      onsubmit="return confirm('Delete this record?');">
+                    <button type="submit">Delete</button>
+                </form>
+            </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(records)}">
+            <td colspan="8">No records found</td>
+        </tr>
+    </table>
+
+    <p><a th:href="@{/home}">Home</a> | <a th:href="@{/add}">Add Appointment</a></p>
+</body>
+</html>
+
+======================================================================
+HOW TO RUN
+======================================================================
+1. Create the database.
+2. Create a Maven project and add each file at the path shown.
+3. Set your MySQL username and password in application.properties.
+4. Run HospitalApplication.java.
+5. Open http://localhost:8080/ and log in with admin / admin123.

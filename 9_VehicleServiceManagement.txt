@@ -1,0 +1,580 @@
+VEHICLESERVICEMANAGEMENT
+Spring Boot 4.2.1 + Spring Data JPA + Thymeleaf + MySQL, Java 17+
+
+PRACTICE QUESTION
+Problem Statement
+A vehicle service centre wants to develop an Online Vehicle Service Management System to manage service requests.
+Users should be able to log in and add records. The administrator should be able to
+create, update, view all records and delete records that are no longer required.
+Develop a web application using Spring Boot MVC and Spring Data JPA.
+
+1. Login Module (10 Marks)
+   Accept username and password (admin / admin123). If valid, redirect to the
+   Vehicle Service Management Home Page, otherwise display an error message.
+
+2. Add Vehicle Service (15 Marks)
+   Service ID is an auto-generated primary key. Other fields:
+   - Owner Name
+   - Mobile Number
+   - Vehicle Number
+   - Vehicle Type (Two Wheeler / Car / Auto / Truck)
+   - Problem Description
+   - Service Date
+   Store the details in MySQL and display a success message.
+
+3. View Vehicle Services (10 Marks)
+   Display all records in an HTML table with Edit and Delete options.
+   Edit must update the selected record.
+
+4. Delete Vehicle Service (10 Marks)
+   Delete by Service ID, redirect to the listing page and display a confirmation.
+
+5. MVC Architecture (5 Marks)
+   Package com.example.vehicle with controller, model and repository packages.
+
+6. Database Details
+   Database: vehicledb, Table: vehicle_service
+   - service_id (Primary Key, Auto Increment)
+   - owner_name
+   - mobile_number
+   - vehicle_number
+   - vehicle_type
+   - problem_description
+   - service_date
+
+7. Application Navigation
+   Login Page -> Home Page -> Add / View -> Edit or Delete from the View page.
+
+======================================================================
+PROJECT FILES
+======================================================================
+  pom.xml
+  src/main/resources/application.properties
+  src/main/java/com/example/vehicle/VehicleApplication.java
+  src/main/java/com/example/vehicle/model/VehicleService.java
+  src/main/java/com/example/vehicle/repository/VehicleServiceRepository.java
+  src/main/java/com/example/vehicle/controller/LoginController.java
+  src/main/java/com/example/vehicle/controller/VehicleServiceController.java
+  src/main/resources/templates/login.html
+  src/main/resources/templates/home.html
+  src/main/resources/templates/addVehicleService.html
+  src/main/resources/templates/viewVehicleServices.html
+
+======================================================================
+STEP 1: DATABASE (MySQL)
+======================================================================
+CREATE DATABASE vehicledb;
+-- Table vehicle_service is created automatically by Hibernate.
+
+======================================================================
+FILE: pom.xml
+======================================================================
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.2.1</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.example</groupId>
+    <artifactId>VehicleServiceManagement</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+
+    <properties>
+        <java.version>17</java.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>
+
+======================================================================
+FILE: src/main/resources/application.properties
+======================================================================
+server.port=8080
+
+spring.datasource.url=jdbc:mysql://localhost:3306/vehicledb
+spring.datasource.username=root
+spring.datasource.password=root
+
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+
+======================================================================
+FILE: src/main/java/com/example/vehicle/VehicleApplication.java
+======================================================================
+package com.example.vehicle;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class VehicleApplication {
+
+    public static void main(String[] args) {
+        SpringApplication.run(VehicleApplication.class, args);
+    }
+}
+
+======================================================================
+FILE: src/main/java/com/example/vehicle/model/VehicleService.java
+======================================================================
+package com.example.vehicle.model;
+
+import java.time.LocalDate;
+
+import org.springframework.format.annotation.DateTimeFormat;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "vehicle_service")
+public class VehicleService {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "service_id")
+    private Long serviceId;
+
+    @Column(name = "owner_name")
+    private String ownerName;
+
+    @Column(name = "mobile_number")
+    private String mobileNumber;
+
+    @Column(name = "vehicle_number")
+    private String vehicleNumber;
+
+    @Column(name = "vehicle_type")
+    private String vehicleType;
+
+    @Column(name = "problem_description", length = 500)
+    private String problemDescription;
+
+    @Column(name = "service_date")
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    private LocalDate serviceDate;
+
+    public VehicleService() {
+    }
+
+    public Long getServiceId() {
+        return serviceId;
+    }
+
+    public void setServiceId(Long serviceId) {
+        this.serviceId = serviceId;
+    }
+
+    public String getOwnerName() {
+        return ownerName;
+    }
+
+    public void setOwnerName(String ownerName) {
+        this.ownerName = ownerName;
+    }
+
+    public String getMobileNumber() {
+        return mobileNumber;
+    }
+
+    public void setMobileNumber(String mobileNumber) {
+        this.mobileNumber = mobileNumber;
+    }
+
+    public String getVehicleNumber() {
+        return vehicleNumber;
+    }
+
+    public void setVehicleNumber(String vehicleNumber) {
+        this.vehicleNumber = vehicleNumber;
+    }
+
+    public String getVehicleType() {
+        return vehicleType;
+    }
+
+    public void setVehicleType(String vehicleType) {
+        this.vehicleType = vehicleType;
+    }
+
+    public String getProblemDescription() {
+        return problemDescription;
+    }
+
+    public void setProblemDescription(String problemDescription) {
+        this.problemDescription = problemDescription;
+    }
+
+    public LocalDate getServiceDate() {
+        return serviceDate;
+    }
+
+    public void setServiceDate(LocalDate serviceDate) {
+        this.serviceDate = serviceDate;
+    }
+}
+
+======================================================================
+FILE: src/main/java/com/example/vehicle/repository/VehicleServiceRepository.java
+======================================================================
+package com.example.vehicle.repository;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.example.vehicle.model.VehicleService;
+
+public interface VehicleServiceRepository extends JpaRepository<VehicleService, Long> {
+}
+
+======================================================================
+FILE: src/main/java/com/example/vehicle/controller/LoginController.java
+======================================================================
+package com.example.vehicle.controller;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import jakarta.servlet.http.HttpSession;
+
+@Controller
+public class LoginController {
+
+    @GetMapping("/")
+    public String showLogin() {
+        return "login";
+    }
+
+    @PostMapping("/login")
+    public String login(@RequestParam("username") String username,
+                        @RequestParam("password") String password,
+                        HttpSession session,
+                        Model model) {
+
+        if ("admin".equals(username) && "admin123".equals(password)) {
+            session.setAttribute("user", username);
+            return "redirect:/home";
+        }
+
+        model.addAttribute("error", "Invalid username or password");
+        return "login";
+    }
+
+    @GetMapping("/home")
+    public String home(HttpSession session) {
+        if (session.getAttribute("user") == null) {
+            return "redirect:/";
+        }
+        return "home";
+    }
+
+    @GetMapping("/logout")
+    public String logout(HttpSession session) {
+        session.invalidate();
+        return "redirect:/";
+    }
+}
+
+======================================================================
+FILE: src/main/java/com/example/vehicle/controller/VehicleServiceController.java
+======================================================================
+package com.example.vehicle.controller;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import com.example.vehicle.model.VehicleService;
+import com.example.vehicle.repository.VehicleServiceRepository;
+
+import jakarta.servlet.http.HttpSession;
+
+@Controller
+public class VehicleServiceController {
+
+    private final VehicleServiceRepository repository;
+
+    public VehicleServiceController(VehicleServiceRepository repository) {
+        this.repository = repository;
+    }
+
+    // CREATE - show empty form
+    @GetMapping("/add")
+    public String showForm(HttpSession session, Model model) {
+        if (session.getAttribute("user") == null) {
+            return "redirect:/";
+        }
+        model.addAttribute("vehicleService", new VehicleService());
+        return "addVehicleService";
+    }
+
+    // CREATE - save new record
+    @PostMapping("/save")
+    public String save(@ModelAttribute("vehicleService") VehicleService vehicleService,
+                       HttpSession session,
+                       RedirectAttributes redirectAttributes) {
+        if (session.getAttribute("user") == null) {
+            return "redirect:/";
+        }
+        vehicleService.setServiceId(null);
+        VehicleService saved = repository.save(vehicleService);
+        redirectAttributes.addFlashAttribute("message",
+                "Vehicle Service added successfully. Service ID: " + saved.getServiceId());
+        return "redirect:/add";
+    }
+
+    // READ - view all records
+    @GetMapping("/view")
+    public String view(HttpSession session, Model model) {
+        if (session.getAttribute("user") == null) {
+            return "redirect:/";
+        }
+        model.addAttribute("records", repository.findAll());
+        return "viewVehicleServices";
+    }
+
+    // UPDATE - show form filled with old values
+    @GetMapping("/edit/{id}")
+    public String edit(@PathVariable("id") Long id,
+                       HttpSession session,
+                       Model model,
+                       RedirectAttributes redirectAttributes) {
+        if (session.getAttribute("user") == null) {
+            return "redirect:/";
+        }
+        VehicleService existing = repository.findById(id).orElse(null);
+        if (existing == null) {
+            redirectAttributes.addFlashAttribute("message", "Vehicle Service " + id + " not found");
+            return "redirect:/view";
+        }
+        model.addAttribute("vehicleService", existing);
+        return "addVehicleService";
+    }
+
+    // UPDATE - save changes
+    @PostMapping("/update/{id}")
+    public String update(@PathVariable("id") Long id,
+                         @ModelAttribute("vehicleService") VehicleService vehicleService,
+                         HttpSession session,
+                         RedirectAttributes redirectAttributes) {
+        if (session.getAttribute("user") == null) {
+            return "redirect:/";
+        }
+        if (repository.existsById(id)) {
+            vehicleService.setServiceId(id);
+            repository.save(vehicleService);
+            redirectAttributes.addFlashAttribute("message", "Vehicle Service " + id + " updated successfully");
+        } else {
+            redirectAttributes.addFlashAttribute("message", "Vehicle Service " + id + " not found");
+        }
+        return "redirect:/view";
+    }
+
+    // DELETE
+    @PostMapping("/delete/{id}")
+    public String delete(@PathVariable("id") Long id,
+                         HttpSession session,
+                         RedirectAttributes redirectAttributes) {
+        if (session.getAttribute("user") == null) {
+            return "redirect:/";
+        }
+        if (repository.existsById(id)) {
+            repository.deleteById(id);
+            redirectAttributes.addFlashAttribute("message", "Vehicle Service " + id + " deleted successfully");
+        } else {
+            redirectAttributes.addFlashAttribute("message", "Vehicle Service " + id + " not found");
+        }
+        return "redirect:/view";
+    }
+}
+
+======================================================================
+FILE: src/main/resources/templates/login.html
+======================================================================
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Login</title>
+</head>
+<body>
+    <h2>Admin Login</h2>
+
+    <p style="color:red" th:if="${error}" th:text="${error}"></p>
+
+    <form th:action="@{/login}" method="post">
+        <p>Username: <input type="text" name="username" required></p>
+        <p>Password: <input type="password" name="password" required></p>
+        <button type="submit">Login</button>
+    </form>
+</body>
+</html>
+
+======================================================================
+FILE: src/main/resources/templates/home.html
+======================================================================
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Home</title>
+</head>
+<body>
+    <h2>Vehicle Service Management Home Page</h2>
+
+    <p><a th:href="@{/add}">Add Vehicle Service</a></p>
+    <p><a th:href="@{/view}">View Vehicle Services</a></p>
+    <p><a th:href="@{/logout}">Logout</a></p>
+</body>
+</html>
+
+======================================================================
+FILE: src/main/resources/templates/addVehicleService.html
+======================================================================
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Vehicle Service Form</title>
+</head>
+<body>
+    <h2 th:text="${vehicleService.serviceId == null} ? 'Add Vehicle Service' : 'Update Vehicle Service'"></h2>
+
+    <p style="color:green" th:if="${message}" th:text="${message}"></p>
+
+    <form th:action="${vehicleService.serviceId == null} ? @{/save} : @{/update/{id}(id=${vehicleService.serviceId})}"
+          th:object="${vehicleService}" method="post">
+
+        <p>Owner Name:
+        <input type="text" maxlength="255" th:field="*{ownerName}" required></p>
+
+        <p>Mobile Number:
+        <input type="text" pattern="[0-9]{10}" title="Enter a 10 digit number" th:field="*{mobileNumber}" required></p>
+
+        <p>Vehicle Number:
+        <input type="text" maxlength="255" th:field="*{vehicleNumber}" required></p>
+
+        <p>Vehicle Type:
+        <select th:field="*{vehicleType}" required>
+            <option value="">-- Select --</option>
+            <option value="Two Wheeler">Two Wheeler</option>
+            <option value="Car">Car</option>
+            <option value="Auto">Auto</option>
+            <option value="Truck">Truck</option>
+        </select></p>
+
+        <p>Problem Description:
+        <textarea th:field="*{problemDescription}" rows="4" cols="40" maxlength="500" required></textarea></p>
+
+        <p>Service Date:
+        <input type="date" th:field="*{serviceDate}" required></p>
+
+        <button type="submit">Save</button>
+    </form>
+
+    <p><a th:href="@{/home}">Home</a> | <a th:href="@{/view}">View Vehicle Services</a></p>
+</body>
+</html>
+
+======================================================================
+FILE: src/main/resources/templates/viewVehicleServices.html
+======================================================================
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>View Vehicle Services</title>
+</head>
+<body>
+    <h2>All Vehicle Services</h2>
+
+    <p style="color:green" th:if="${message}" th:text="${message}"></p>
+
+    <table border="1" cellpadding="6">
+        <tr>
+            <th>Service ID</th>
+            <th>Owner Name</th>
+            <th>Mobile Number</th>
+            <th>Vehicle Number</th>
+            <th>Vehicle Type</th>
+            <th>Problem Description</th>
+            <th>Service Date</th>
+            <th>Action</th>
+        </tr>
+        <tr th:each="r : ${records}">
+            <td th:text="${r.serviceId}"></td>
+            <td th:text="${r.ownerName}"></td>
+            <td th:text="${r.mobileNumber}"></td>
+            <td th:text="${r.vehicleNumber}"></td>
+            <td th:text="${r.vehicleType}"></td>
+            <td th:text="${r.problemDescription}"></td>
+            <td th:text="${r.serviceDate}"></td>
+            <td>
+                <a th:href="@{/edit/{id}(id=${r.serviceId})}">Edit</a>
+                <form th:action="@{/delete/{id}(id=${r.serviceId})}" method="post"
+                      onsubmit="return confirm('Delete this record?');">
+                    <button type="submit">Delete</button>
+                </form>
+            </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(records)}">
+            <td colspan="8">No records found</td>
+        </tr>
+    </table>
+
+    <p><a th:href="@{/home}">Home</a> | <a th:href="@{/add}">Add Vehicle Service</a></p>
+</body>
+</html>
+
+======================================================================
+HOW TO RUN
+======================================================================
+1. Create the database.
+2. Create a Maven project and add each file at the path shown.
+3. Set your MySQL username and password in application.properties.
+4. Run VehicleApplication.java.
+5. Open http://localhost:8080/ and log in with admin / admin123.

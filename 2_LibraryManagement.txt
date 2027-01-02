@@ -1,0 +1,554 @@
+LIBRARYMANAGEMENT
+Spring Boot 4.2.1 + Spring Data JPA + Thymeleaf + MySQL, Java 17+
+
+PRACTICE QUESTION
+A college library wants to develop an Online Library Management System to maintain the records of its books.
+Develop a web application using Spring Boot MVC and Spring Data JPA.
+1. Login Module: accept username and password (admin / admin123). If valid, open the
+   Library Management Home Page, otherwise show an error message.
+2. Add Book with these fields (Book ID is an auto-generated primary key):
+   - Title
+   - Author
+   - Category (Programming / Science / History / Fiction)
+   - Price
+   - Quantity
+   - Purchase Date
+   Show a success message after saving.
+3. View all Books in an HTML table.
+4. Update a record from the listing page.
+5. Delete a record by Book ID, return to the listing and show a confirmation.
+6. Follow MVC architecture. Database: librarydb, table: book.
+
+======================================================================
+PROJECT FILES
+======================================================================
+  pom.xml
+  src/main/resources/application.properties
+  src/main/java/com/example/library/LibraryApplication.java
+  src/main/java/com/example/library/model/Book.java
+  src/main/java/com/example/library/repository/BookRepository.java
+  src/main/java/com/example/library/controller/LoginController.java
+  src/main/java/com/example/library/controller/BookController.java
+  src/main/resources/templates/login.html
+  src/main/resources/templates/home.html
+  src/main/resources/templates/addBook.html
+  src/main/resources/templates/viewBooks.html
+
+======================================================================
+STEP 1: DATABASE (MySQL)
+======================================================================
+CREATE DATABASE librarydb;
+-- Table book is created automatically by Hibernate.
+
+======================================================================
+FILE: pom.xml
+======================================================================
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.2.1</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>com.example</groupId>
+    <artifactId>LibraryManagement</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+
+    <properties>
+        <java.version>17</java.version>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>
+
+======================================================================
+FILE: src/main/resources/application.properties
+======================================================================
+server.port=8080
+
+spring.datasource.url=jdbc:mysql://localhost:3306/librarydb
+spring.datasource.username=root
+spring.datasource.password=root
+
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+
+======================================================================
+FILE: src/main/java/com/example/library/LibraryApplication.java
+======================================================================
+package com.example.library;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class LibraryApplication {
+
+    public static void main(String[] args) {
+        SpringApplication.run(LibraryApplication.class, args);
+    }
+}
+
+======================================================================
+FILE: src/main/java/com/example/library/model/Book.java
+======================================================================
+package com.example.library.model;
+
+import java.time.LocalDate;
+
+import org.springframework.format.annotation.DateTimeFormat;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "book")
+public class Book {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "book_id")
+    private Long bookId;
+
+    @Column(name = "title")
+    private String title;
+
+    @Column(name = "author")
+    private String author;
+
+    @Column(name = "category")
+    private String category;
+
+    @Column(name = "price")
+    private Double price;
+
+    @Column(name = "quantity")
+    private Integer quantity;
+
+    @Column(name = "purchase_date")
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    private LocalDate purchaseDate;
+
+    public Book() {
+    }
+
+    public Long getBookId() {
+        return bookId;
+    }
+
+    public void setBookId(Long bookId) {
+        this.bookId = bookId;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public String getAuthor() {
+        return author;
+    }
+
+    public void setAuthor(String author) {
+        this.author = author;
+    }
+
+    public String getCategory() {
+        return category;
+    }
+
+    public void setCategory(String category) {
+        this.category = category;
+    }
+
+    public Double getPrice() {
+        return price;
+    }
+
+    public void setPrice(Double price) {
+        this.price = price;
+    }
+
+    public Integer getQuantity() {
+        return quantity;
+    }
+
+    public void setQuantity(Integer quantity) {
+        this.quantity = quantity;
+    }
+
+    public LocalDate getPurchaseDate() {
+        return purchaseDate;
+    }
+
+    public void setPurchaseDate(LocalDate purchaseDate) {
+        this.purchaseDate = purchaseDate;
+    }
+}
+
+======================================================================
+FILE: src/main/java/com/example/library/repository/BookRepository.java
+======================================================================
+package com.example.library.repository;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.example.library.model.Book;
+
+public interface BookRepository extends JpaRepository<Book, Long> {
+}
+
+======================================================================
+FILE: src/main/java/com/example/library/controller/LoginController.java
+======================================================================
+package com.example.library.controller;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import jakarta.servlet.http.HttpSession;
+
+@Controller
+public class LoginController {
+
+    @GetMapping("/")
+    public String showLogin() {
+        return "login";
+    }
+
+    @PostMapping("/login")
+    public String login(@RequestParam("username") String username,
+                        @RequestParam("password") String password,
+                        HttpSession session,
+                        Model model) {
+
+        if ("admin".equals(username) && "admin123".equals(password)) {
+            session.setAttribute("user", username);
+            return "redirect:/home";
+        }
+
+        model.addAttribute("error", "Invalid username or password");
+        return "login";
+    }
+
+    @GetMapping("/home")
+    public String home(HttpSession session) {
+        if (session.getAttribute("user") == null) {
+            return "redirect:/";
+        }
+        return "home";
+    }
+
+    @GetMapping("/logout")
+    public String logout(HttpSession session) {
+        session.invalidate();
+        return "redirect:/";
+    }
+}
+
+======================================================================
+FILE: src/main/java/com/example/library/controller/BookController.java
+======================================================================
+package com.example.library.controller;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import com.example.library.model.Book;
+import com.example.library.repository.BookRepository;
+
+import jakarta.servlet.http.HttpSession;
+
+@Controller
+public class BookController {
+
+    private final BookRepository repository;
+
+    public BookController(BookRepository repository) {
+        this.repository = repository;
+    }
+
+    // CREATE - show empty form
+    @GetMapping("/add")
+    public String showForm(HttpSession session, Model model) {
+        if (session.getAttribute("user") == null) {
+            return "redirect:/";
+        }
+        model.addAttribute("book", new Book());
+        return "addBook";
+    }
+
+    // CREATE - save new record
+    @PostMapping("/save")
+    public String save(@ModelAttribute("book") Book book,
+                       HttpSession session,
+                       RedirectAttributes redirectAttributes) {
+        if (session.getAttribute("user") == null) {
+            return "redirect:/";
+        }
+        book.setBookId(null);
+        Book saved = repository.save(book);
+        redirectAttributes.addFlashAttribute("message",
+                "Book added successfully. Book ID: " + saved.getBookId());
+        return "redirect:/add";
+    }
+
+    // READ - view all records
+    @GetMapping("/view")
+    public String view(HttpSession session, Model model) {
+        if (session.getAttribute("user") == null) {
+            return "redirect:/";
+        }
+        model.addAttribute("records", repository.findAll());
+        return "viewBooks";
+    }
+
+    // UPDATE - show form filled with old values
+    @GetMapping("/edit/{id}")
+    public String edit(@PathVariable("id") Long id,
+                       HttpSession session,
+                       Model model,
+                       RedirectAttributes redirectAttributes) {
+        if (session.getAttribute("user") == null) {
+            return "redirect:/";
+        }
+        Book existing = repository.findById(id).orElse(null);
+        if (existing == null) {
+            redirectAttributes.addFlashAttribute("message", "Book " + id + " not found");
+            return "redirect:/view";
+        }
+        model.addAttribute("book", existing);
+        return "addBook";
+    }
+
+    // UPDATE - save changes
+    @PostMapping("/update/{id}")
+    public String update(@PathVariable("id") Long id,
+                         @ModelAttribute("book") Book book,
+                         HttpSession session,
+                         RedirectAttributes redirectAttributes) {
+        if (session.getAttribute("user") == null) {
+            return "redirect:/";
+        }
+        if (repository.existsById(id)) {
+            book.setBookId(id);
+            repository.save(book);
+            redirectAttributes.addFlashAttribute("message", "Book " + id + " updated successfully");
+        } else {
+            redirectAttributes.addFlashAttribute("message", "Book " + id + " not found");
+        }
+        return "redirect:/view";
+    }
+
+    // DELETE
+    @PostMapping("/delete/{id}")
+    public String delete(@PathVariable("id") Long id,
+                         HttpSession session,
+                         RedirectAttributes redirectAttributes) {
+        if (session.getAttribute("user") == null) {
+            return "redirect:/";
+        }
+        if (repository.existsById(id)) {
+            repository.deleteById(id);
+            redirectAttributes.addFlashAttribute("message", "Book " + id + " deleted successfully");
+        } else {
+            redirectAttributes.addFlashAttribute("message", "Book " + id + " not found");
+        }
+        return "redirect:/view";
+    }
+}
+
+======================================================================
+FILE: src/main/resources/templates/login.html
+======================================================================
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Login</title>
+</head>
+<body>
+    <h2>Admin Login</h2>
+
+    <p style="color:red" th:if="${error}" th:text="${error}"></p>
+
+    <form th:action="@{/login}" method="post">
+        <p>Username: <input type="text" name="username" required></p>
+        <p>Password: <input type="password" name="password" required></p>
+        <button type="submit">Login</button>
+    </form>
+</body>
+</html>
+
+======================================================================
+FILE: src/main/resources/templates/home.html
+======================================================================
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Home</title>
+</head>
+<body>
+    <h2>Library Management Home Page</h2>
+
+    <p><a th:href="@{/add}">Add Book</a></p>
+    <p><a th:href="@{/view}">View Books</a></p>
+    <p><a th:href="@{/logout}">Logout</a></p>
+</body>
+</html>
+
+======================================================================
+FILE: src/main/resources/templates/addBook.html
+======================================================================
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Book Form</title>
+</head>
+<body>
+    <h2 th:text="${book.bookId == null} ? 'Add Book' : 'Update Book'"></h2>
+
+    <p style="color:green" th:if="${message}" th:text="${message}"></p>
+
+    <form th:action="${book.bookId == null} ? @{/save} : @{/update/{id}(id=${book.bookId})}"
+          th:object="${book}" method="post">
+
+        <p>Title:
+        <input type="text" maxlength="255" th:field="*{title}" required></p>
+
+        <p>Author:
+        <input type="text" maxlength="255" th:field="*{author}" required></p>
+
+        <p>Category:
+        <select th:field="*{category}" required>
+            <option value="">-- Select --</option>
+            <option value="Programming">Programming</option>
+            <option value="Science">Science</option>
+            <option value="History">History</option>
+            <option value="Fiction">Fiction</option>
+        </select></p>
+
+        <p>Price:
+        <input type="number" min="0" step="0.01" th:field="*{price}" required></p>
+
+        <p>Quantity:
+        <input type="number" min="1" step="1" th:field="*{quantity}" required></p>
+
+        <p>Purchase Date:
+        <input type="date" th:field="*{purchaseDate}" required></p>
+
+        <button type="submit">Save</button>
+    </form>
+
+    <p><a th:href="@{/home}">Home</a> | <a th:href="@{/view}">View Books</a></p>
+</body>
+</html>
+
+======================================================================
+FILE: src/main/resources/templates/viewBooks.html
+======================================================================
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>View Books</title>
+</head>
+<body>
+    <h2>All Books</h2>
+
+    <p style="color:green" th:if="${message}" th:text="${message}"></p>
+
+    <table border="1" cellpadding="6">
+        <tr>
+            <th>Book ID</th>
+            <th>Title</th>
+            <th>Author</th>
+            <th>Category</th>
+            <th>Price</th>
+            <th>Quantity</th>
+            <th>Purchase Date</th>
+            <th>Action</th>
+        </tr>
+        <tr th:each="r : ${records}">
+            <td th:text="${r.bookId}"></td>
+            <td th:text="${r.title}"></td>
+            <td th:text="${r.author}"></td>
+            <td th:text="${r.category}"></td>
+            <td th:text="${r.price}"></td>
+            <td th:text="${r.quantity}"></td>
+            <td th:text="${r.purchaseDate}"></td>
+            <td>
+                <a th:href="@{/edit/{id}(id=${r.bookId})}">Edit</a>
+                <form th:action="@{/delete/{id}(id=${r.bookId})}" method="post"
+                      onsubmit="return confirm('Delete this record?');">
+                    <button type="submit">Delete</button>
+                </form>
+            </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(records)}">
+            <td colspan="8">No records found</td>
+        </tr>
+    </table>
+
+    <p><a th:href="@{/home}">Home</a> | <a th:href="@{/add}">Add Book</a></p>
+</body>
+</html>
+
+======================================================================
+HOW TO RUN
+======================================================================
+1. Create the database.
+2. Create a Maven project and add each file at the path shown.
+3. Set your MySQL username and password in application.properties.
+4. Run LibraryApplication.java.
+5. Open http://localhost:8080/ and log in with admin / admin123.
